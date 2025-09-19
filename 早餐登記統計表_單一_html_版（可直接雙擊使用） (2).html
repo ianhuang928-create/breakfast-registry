@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>長雁早餐大師 V1</title>
+  <style>
+    :root{
+      --primary:#D71920;
+      --dark:#111827;
+      --muted:#6b7280;
+      --bg:#f7f7f7;
+      --card:#ffffff;
+      --radius:16px;
+      --shadow:0 10px 24px rgba(0,0,0,.06);
+      --tap:44px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; background:var(--bg); color:var(--dark); font-family:"Microsoft JhengHei","Noto Sans TC",system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;-webkit-tap-highlight-color:transparent}
+    .container{max-width:1100px;margin:16px auto 96px;padding:0 12px}
+
+    .topbar{position:sticky; top:0; z-index:10; background:var(--primary); color:#fff; padding:12px 14px; border-radius:0 0 var(--radius) var(--radius); display:flex; justify-content:space-between; align-items:center; gap:8px}
+    .title{font-weight:800; letter-spacing:.3px; font-size:16px}
+    .toolbar{display:flex; gap:8px; align-items:center}
+    .toolbar input[type=date]{height:var(--tap); padding:8px 10px; border-radius:12px; border:none; box-shadow:0 1px 0 rgba(0,0,0,.08) inset}
+
+    .card{background:var(--card); border-radius:var(--radius); padding:14px; margin-top:12px; box-shadow:var(--shadow)}
+    .grid{display:grid; grid-template-columns:repeat(12,1fr); gap:12px}
+    .field{display:flex; flex-direction:column; gap:6px}
+    .label{font-size:12px; color:var(--muted)}
+
+    input[type=text], input[type=number], select{
+      height:var(--tap); padding:10px 12px; border:1px solid #e5e7eb; border-radius:12px; font-size:16px; outline:none; background:#fff
+    }
+    .error{border-color:#ef4444 !important; box-shadow:0 0 0 3px rgba(239,68,68,.15)}
+    input[type=number]{appearance:textfield}
+    input[type=number]::-webkit-outer-spin-button,
+    input[type=number]::-webkit-inner-spin-button{appearance:none; margin:0}
+
+    .actions{display:flex; gap:8px; flex-wrap:wrap}
+    button{height:var(--tap); padding:0 14px; border:none; border-radius:14px; background:#fff; color:var(--primary); font-weight:700; box-shadow:0 1px 0 rgba(0,0,0,.05) inset; cursor:pointer}
+    button:active{transform:translateY(1px)}
+    .btn-primary{background:var(--primary); color:#fff}
+
+    .table-wrap{overflow:auto; -webkit-overflow-scrolling:touch}
+    table{width:100%; border-collapse:separate; border-spacing:0; border-radius:12px}
+    thead th{position:sticky; top:0; background:#111827; color:#fff; text-align:left; padding:10px; font-size:14px}
+    tbody td{background:#fff; padding:12px 10px; border-bottom:1px solid #f0f0f0; font-size:16px}
+    tbody tr.selected td{background:#fff1f2}
+    .num,.center{text-align:center}
+
+    .footer{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; color:var(--muted); font-size:14px}
+
+    @media (max-width: 840px){
+      .container{margin-bottom:120px}
+      .grid{grid-template-columns:repeat(6,1fr)}
+    }
+
+    .fabbar{position:fixed; left:0; right:0; bottom:0; z-index:20; background:#fff; border-top:1px solid #eee; padding:10px 12px; display:flex; gap:8px; justify-content:center}
+    .fabbar button{flex:1; max-width:220px}
+
+    #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 14px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:50}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title">長雁早餐大師 V1</div>
+    <div class="toolbar">
+      <input id="datePick" type="date" aria-label="選擇日期（僅週三）" />
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="grid">
+        <div class="field" style="grid-column: span 2;">
+          <div class="label">葷/素</div>
+          <select id="diet">
+            <option value="葷">葷</option>
+            <option value="素">素</option>
+          </select>
+        </div>
+        <div class="field" style="grid-column: span 2;">
+          <div class="label">資格</div>
+          <select id="role">
+            <option value="會員">會員</option>
+            <option value="來賓">來賓</option>
+            <option value="代理人">代理人</option>
+          </select>
+        </div>
+        <div class="field" style="grid-column: span 4;">
+          <div class="label">姓名</div>
+          <input id="name" type="text" placeholder="輸入姓名" autocapitalize="off" autocomplete="name" />
+        </div>
+        <div class="field" style="grid-column: span 2;">
+          <div class="label">訂餐金額</div>
+          <input id="amount" type="number" inputmode="numeric" pattern="[0-9]*" placeholder="例如 80" />
+        </div>
+        <div class="field" style="grid-column: span 2; align-self:end;">
+          <label class="label">是否付費</label>
+          <label style="display:flex; align-items:center; gap:8px; height:var(--tap)"><input id="paid" type="checkbox" style="width:20px;height:20px"/> 已付</label>
+        </div>
+      </div>
+      <div class="actions" style="margin-top:12px">
+        <button class="btn-primary" id="btnAdd" type="button">新增</button>
+        <button id="btnEdit" type="button">編輯選取</button>
+        <button id="btnDelete" type="button">刪除選取</button>
+        <button id="btnClear" type="button">清空本日</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table id="table" aria-label="登記清單">
+          <thead>
+            <tr>
+              <th class="num">流水編號</th>
+              <th class="center">葷/素</th>
+              <th class="center">資格</th>
+              <th>姓名</th>
+              <th class="num">訂餐金額</th>
+              <th class="center">是否付費</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="footer" style="margin-top:10px">
+        <div class="stats" id="stats">本日統計：—</div>
+        <div><span id="currentDateText">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fabbar">
+    <button class="btn-primary" id="fabAdd" aria-label="新增" type="button">新增</button>
+    <button id="fabEdit" aria-label="編輯選取" type="button">編輯選取</button>
+    <button id="fabDelete" aria-label="刪除選取" type="button">刪除選取</button>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'breakfast_registry_v1';
+    let store = JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');
+    const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+
+    const datePick = document.getElementById('datePick');
+    const isWednesday = (s)=>{ const d=new Date(s+"T00:00:00"); return !Number.isNaN(d.getTime()) && d.getDay()===3; };
+    const setDateIfWed = (s)=>{ if(!s) return; if(isWednesday(s)){ datePick.value=s; render(); } };
+
+    (function initWednesday(){
+      const today = new Date();
+      const w = today.getDay();
+      const shift = (3 - w + 7) % 7;
+      const wed = new Date(today.getTime() + shift*86400000);
+      datePick.value = wed.toISOString().slice(0,10);
+      render();
+    })();
+
+    datePick.addEventListener('change', ()=>{
+      if(!datePick.value) return;
+      const d = new Date(datePick.value+"T00:00:00");
+      if(Number.isNaN(d.getTime())) return;
+      const w = d.getDay();
+      const shift = (3 - w + 7) % 7;
+      const wed = new Date(d.getTime() + shift*86400000);
+      datePick.value = wed.toISOString().slice(0,10);
+      render();
+    });
+
+    const els={
+      diet:document.getElementById('diet'),
+      role:document.getElementById('role'),
+      name:document.getElementById('name'),
+      amount:document.getElementById('amount'),
+      paid:document.getElementById('paid'),
+      btnAdd:document.getElementById('btnAdd'),
+      btnEdit:document.getElementById('btnEdit'),
+      btnDelete:document.getElementById('btnDelete'),
+      btnClear:document.getElementById('btnClear'),
+      fabAdd:document.getElementById('fabAdd'),
+      fabEdit:document.getElementById('fabEdit'),
+      fabDelete:document.getElementById('fabDelete'),
+      tbody:document.getElementById('tbody'),
+      stats:document.getElementById('stats'),
+      currentDateText:document.getElementById('currentDateText')
+    };
+
+    const ensureBucket = ()=>{ if(!store[datePick.value]) store[datePick.value]=[]; };
+    const rows = ()=> store[datePick.value]||[];
+
+    const on = (el, evt, fn)=> el && el.addEventListener(evt, fn, {passive:true});
+
+    function add(){
+      if(!datePick.value){ toast('請先選日期（週三）'); return; }
+      ensureBucket();
+      const name = els.name.value.trim();
+      if(!name){ els.name.classList.add('error'); els.name.focus(); toast('請輸入姓名'); return; } else { els.name.classList.remove('error'); }
+      const amtRaw = els.amount.value.trim();
+      const amount = amtRaw==='' ? 0 : parseFloat(amtRaw);
+      if(Number.isNaN(amount)){ els.amount.classList.add('error'); els.amount.focus(); toast('金額格式錯誤'); return; } else { els.amount.classList.remove('error'); }
+      const list = rows();
+      list.push({serial:list.length+1, diet:els.diet.value, role:els.role.value, name, amount, paid:els.paid.checked?'是':'否'});
+      save(); clearForm(); render();
+      const last = els.tbody.querySelector('tr:last-child');
+      if(last){ last.scrollIntoView({behavior:'smooth', block:'center'}); flashRow(last); }
+    }
+    function edit(){
+      const sel = document.querySelector('#tbody tr.selected'); if(!sel){ toast('請先點選一列'); return; }
+      const i = Number(sel.dataset.index); if(!rows()[i]) return;
+      const name = els.name.value.trim(); if(!name){ els.name.classList.add('error'); els.name.focus(); toast('請輸入姓名'); return; } else { els.name.classList.remove('error'); }
+      const amtRaw = els.amount.value.trim(); const amount = amtRaw===''?0:parseFloat(amtRaw); if(Number.isNaN(amount)){ els.amount.classList.add('error'); els.amount.focus(); toast('金額格式錯誤'); return; } else { els.amount.classList.remove('error'); }
+      rows()[i] = {serial:i+1, diet:els.diet.value, role:els.role.value, name, amount, paid:els.paid.checked?'是':'否'};
+      save(); render();
+    }
+    function del(){
+      const sel = document.querySelectorAll('#tbody tr.selected'); if(!sel.length){ toast('請先選取要刪除的列'); return; }
+      const idxs = Array.from(sel).map(tr=>Number(tr.dataset.index)).sort((a,b)=>b-a);
+      idxs.forEach(i=> rows().splice(i,1));
+      rows().forEach((r,i)=> r.serial=i+1);
+      save(); render();
+      toast('已刪除');
+    }
+    function clearDay(){ if(!datePick.value) return; if(confirm('確定清空本日資料？')){ store[datePick.value]=[]; save(); render(); } }
+
+    on(els.btnAdd,'click',add); on(els.fabAdd,'click',add);
+    on(els.btnEdit,'click',edit); on(els.fabEdit,'click',edit);
+    on(els.btnDelete,'click',del); on(els.fabDelete,'click',del);
+    on(els.btnClear,'click',clearDay);
+
+    function attachRowSelection(){
+      els.tbody.querySelectorAll('tr').forEach(tr=>{
+        const selectRow = ()=>{
+          if(!tr.classList.contains('selected')){
+            els.tbody.querySelectorAll('tr').forEach(t=>t.classList.remove('selected'));
+            tr.classList.add('selected');
+            const i=Number(tr.dataset.index); const r=rows()[i];
+            els.diet.value=r.diet; els.role.value=r.role; els.name.value=r.name; els.amount.value=r.amount; els.paid.checked=r.paid==='是';
+            flashRow(tr);
+          } else {
+            tr.classList.remove('selected');
+          }
+        };
+        tr.addEventListener('click', selectRow, {passive:true});
+        tr.addEventListener('touchstart', selectRow, {passive:true});
+      });
+    }
+
+    function clearForm(){ els.name.value=''; els.amount.value=''; els.paid.checked=false; }
+
+    function render(){
+      const list = rows();
+      els.currentDateText.textContent = datePick.value || '—';
+      els.tbody.innerHTML = list.map((r,i)=>`
+        <tr data-index="${i}">
+          <td class="num">${r.serial}</td>
+          <td class="center">${r.diet}</td>
+          <td class="center">${r.role}</td>
+          <td>${escapeHTML(r.name)}</td>
+          <td class="num">${Number(r.amount||0).toLocaleString('zh-Hant-TW')}</td>
+          <td class="center">${r.paid}</td>
+        </tr>`).join('');
+      attachRowSelection();
+
+      const count=list.length;
+      const veg=list.filter(r=>r.diet==='素').length;
+      const meat=list.filter(r=>r.diet==='葷').length;
+      const total=list.reduce((s,r)=>s+Number(r.amount||0),0);
+      const paidTotal=list.filter(r=>r.paid==='是').reduce((s,r)=>s+Number(r.amount||0),0);
+      els.stats.textContent = `${datePick.value||''}｜筆數 ${count}｜葷 ${meat}、素 ${veg}｜合計金額 ${Math.round(total)}｜已付金額 ${Math.round(paidTotal)}`;
+    }
+
+    function escapeHTML(s){
+      return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+    }
+    function toast(msg){
+      const t=document.getElementById('toast');
+      if(!t) return; t.textContent=msg; t.style.opacity=1;
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer=setTimeout(()=>{ t.style.opacity=0; }, 1600);
+    }
+    function flashRow(tr){
+      tr.style.transition='background .25s';
+      const old=tr.style.backgroundColor; tr.style.backgroundColor='#fff7f7';
+      setTimeout(()=>{ tr.style.backgroundColor=old; }, 300);
+    }
+  </script>
+</body>
+</html>
